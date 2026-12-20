@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  cpu:
+    name: CPU build + tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dependencies
+        run: sudo apt-get update && sudo apt-get install -y libhdf5-dev zlib1g-dev
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DSINGULAR_CUDA=OFF -DSINGULAR_NATIVE=OFF
+      - name: Build
+        run: cmake --build build -j
+      - name: Unit tests
+        run: ctest --test-dir build --output-on-failure
+      - name: Smoke test
+        run: |
+          ./build/singular info
+          ./build/singular simulate -o sim --n-cells 3000 --n-genes 1500 --n-batches 2
+          ./build/singular run sim -o out --min-genes 50 --obs-csv sim/truth.csv --batch-key batch --harmony
+          ./build/singular run sim -o out_seurat --preset seurat --min-genes 50
+          test -s out/singular.h5ad && test -s out/markers.csv && test -s out_seurat/obs.csv
+
+  minimal:
+    name: Build without optional dependencies
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DSINGULAR_CUDA=OFF -DSINGULAR_WITH_HDF5=OFF -DSINGULAR_WITH_ZLIB=OFF -DSINGULAR_WITH_OPENMP=OFF -DSINGULAR_NATIVE=OFF
+      - run: cmake --build build -j
+      - run: ctest --test-dir build --output-on-failure
+
+  cuda:
+    name: CUDA build (compile only)
+    runs-on: ubuntu-latest
+    container: nvidia/cuda:12.4.1-devel-ubuntu22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dependencies
+        run: apt-get update && apt-get install -y cmake g++ libhdf5-dev zlib1g-dev
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DSINGULAR_CUDA=ON -DSINGULAR_NATIVE=OFF -DCMAKE_CUDA_ARCHITECTURES="70;80;86"
+      - name: Build
+        run: cmake --build build -j
+      - name: Runs without a GPU (CPU fallback)
+        run: ./build/singular info && ctest --test-dir build --output-on-failure

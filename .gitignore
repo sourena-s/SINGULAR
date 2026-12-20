@@ -1,0 +1,8 @@
+build*/
+*.o
+*.a
+/cmp_out/
+__pycache__/
+*.h5ad
+.vscode/
+.idea/
