@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.18)
-project(singular VERSION 0.1.0 LANGUAGES CXX)
+project(singular VERSION 0.1.0 LANGUAGES C CXX)
 
 set(SINGULAR_CUDA "AUTO" CACHE STRING "Build the CUDA GPU backend: ON, OFF or AUTO (if a CUDA compiler is found)")
 set_property(CACHE SINGULAR_CUDA PROPERTY STRINGS ON OFF AUTO)
